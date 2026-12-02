@@ -2,10 +2,6 @@ name: Decode media assets
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "**/*.b64"
-      - "**/*.b64part*"
 
 permissions:
   contents: write
