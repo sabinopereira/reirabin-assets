@@ -1,0 +1,53 @@
+name: Decode media assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "**/*.b64"
+      - "**/*.b64part*"
+
+permissions:
+  contents: write
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 assets and commit
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+
+          parts=(**/*.b64part*)
+          if [ ${#parts[@]} -gt 0 ]; then
+            declare -A seen
+            for p in "${parts[@]}"; do
+              base="${p%.b64part*}"
+              seen["$base"]=1
+            done
+            for base in "${!seen[@]}"; do
+              out="${base}.b64"
+              cat $(ls -1 ${base}.b64part* | sort) > "$out"
+              rm -f ${base}.b64part*
+              echo "Assembled $out"
+            done
+          fi
+
+          files=(**/*.b64)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No .b64 files to decode"
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            out="${f%.b64}"
+            base64 -d "$f" > "$out"
+            rm "$f"
+            echo "Decoded $out"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Decode media assets"
+          git push
